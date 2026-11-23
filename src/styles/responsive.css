@@ -8,6 +8,69 @@
   display: none;
 }
 
+/* Tablet / small desktop: keep a usable two-column layout without squeezing the preview */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .editor-panel {
+    width: 380px !important;
+    min-width: 360px !important;
+  }
+
+  .editor-header {
+    padding: 16px 20px !important;
+  }
+
+  .header-actions .btn {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    font-size: 13px !important;
+  }
+
+  .header-actions #btn-vector-print {
+    display: none !important;
+  }
+
+  .preview-toolbar {
+    padding: 0 16px !important;
+  }
+
+  .preview-toolbar .status-text {
+    display: none;
+  }
+
+  .page-count-badge {
+    margin-left: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .preview-toolbar .toolbar-right {
+    gap: 4px;
+  }
+
+  .preview-toolbar .toolbar-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  #zoom-value {
+    width: 44px;
+    font-size: 12px;
+  }
+
+  .preview-container {
+    padding: 24px 16px !important;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .input-group.full-width {
+    grid-column: auto !important;
+  }
+}
+
 @media (max-width: 768px) {
   /* Mobile Navigation Bar */
   .mobile-nav {
@@ -55,11 +118,11 @@
   }
 
   .mobile-nav-btn.active {
-    color: var(--ui-primary);
+    color: #8a3f2b;
   }
   
   .mobile-nav-btn.active i {
-    color: var(--ui-primary);
+    color: #8a3f2b;
     transform: translateY(-2px);
   }
 
@@ -67,12 +130,14 @@
   body {
     overflow: hidden;
     height: 100vh;
+    height: 100dvh;
   }
 
   /* App container adjustments for mobile tabs */
   .app-container {
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     width: 100vw;
     overflow: hidden;
   }
@@ -86,6 +151,7 @@
     display: flex !important;
     width: 100% !important;
     height: calc(100vh - 60px) !important;
+    height: calc(100dvh - 60px) !important;
     flex: 1 !important;
   }
 
@@ -93,6 +159,7 @@
     display: flex !important;
     width: 100% !important;
     height: calc(100vh - 60px) !important;
+    height: calc(100dvh - 60px) !important;
     flex: 1 !important;
   }
   
@@ -105,6 +172,7 @@
     width: 100% !important;
     min-width: 0 !important;
     height: calc(100vh - 60px) !important;
+    height: calc(100dvh - 60px) !important;
   }
   
   .editor-header {
@@ -143,6 +211,9 @@
       flex-grow: 0 !important;
       width: 36px !important;
       flex: none !important;
+    }
+    .header-actions #btn-vector-print {
+      display: none !important;
     }
     .header-actions #btn-print {
       flex: 1 !important;
@@ -201,6 +272,7 @@
   /* Preview Panel adjustments */
   .preview-panel {
     height: calc(100vh - 60px) !important;
+    height: calc(100dvh - 60px) !important;
   }
 
   .preview-toolbar {
@@ -209,21 +281,40 @@
   }
 
   .preview-toolbar .toolbar-left {
-    width: 100% !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 6px;
   }
 
-  /* Hide zoom range slider/buttons on mobile */
+  /* Mobile keeps zoom controls: fit-all alone makes the resume unreadable at 40% */
   .preview-toolbar .toolbar-right {
-    display: none !important;
+    display: flex !important;
+    flex: 0 0 auto;
+    gap: 2px;
   }
-  
-  /* Status Indicator Compactness */
+
+  .preview-toolbar .toolbar-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .preview-toolbar #zoom-value {
+    width: 40px;
+    font-size: 12px;
+  }
+
+  .preview-toolbar .divider {
+    display: none;
+  }
+
+  /* Status Indicator Compactness — 只保留状态点 */
   .preview-toolbar .status-indicator {
     font-size: 12px !important;
+    flex: 0 0 auto;
   }
-  .preview-toolbar .status-indicator span:not(.pulse-dot) {
+  .preview-toolbar .status-text {
     display: none !important;
   }
   
@@ -234,7 +325,7 @@
     padding: 0 12px !important;
     font-size: 12.5px !important;
     border-radius: var(--ui-radius-sm) !important;
-    margin-left: auto !important;
+    margin-left: 0 !important;
     align-items: center;
     gap: 6px;
     flex: none !important;
@@ -254,5 +345,29 @@
 
   .resume-container {
     gap: 16px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .preview-toolbar .status-indicator {
+    display: none !important;
+  }
+
+  .preview-toolbar .page-count-badge {
+    margin-left: 0;
+  }
+
+  #btn-print-preview {
+    width: 32px !important;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  #btn-print-preview span {
+    display: none !important;
+  }
+
+  .header-actions #btn-vector-print {
+    display: none !important;
   }
 }

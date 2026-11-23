@@ -16,6 +16,7 @@ export function ResumeProvider({ children }) {
   const [fitScreen, setFitScreen] = useState(false);
   const [activeTab, setActiveTab] = useState('tab-content');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [cropModal, setCropModal] = useState({ isOpen: false, imageUrl: '' });
 
@@ -24,12 +25,13 @@ export function ResumeProvider({ children }) {
   stateRef.current = state;
   const storageWarnedRef = useRef(false);
 
-  const showToast = useCallback((message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success', options = {}) => {
     const id = Date.now() + Math.random();
-    setToasts(prev => [...prev, { id, message, type }]);
+    const duration = options.duration ?? (type === 'error' ? 6000 : 3200);
+    setToasts(prev => [...prev, { id, message, type, action: options.action }]);
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
-    }, 3200);
+    }, duration);
   }, []);
 
   const dismissToast = useCallback((id) => {
@@ -39,17 +41,20 @@ export function ResumeProvider({ children }) {
   // Debounced auto-save to localStorage
   useEffect(() => {
     setIsSyncing(true);
+    setSaveFailed(false);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
       const saved = saveStateToLocalStorage(stateRef.current);
       setIsSyncing(false);
       if (!saved) {
+        setSaveFailed(true);
         if (!storageWarnedRef.current) {
           storageWarnedRef.current = true;
           showToast('存储空间不足，最新更改未能保存！请尝试更换更小的头像', 'error');
         }
       } else {
+        setSaveFailed(false);
         storageWarnedRef.current = false;
       }
     }, 300);
@@ -139,11 +144,31 @@ export function ResumeProvider({ children }) {
   }, []);
 
   const deleteSubitem = useCallback((sectionType, id) => {
+    const list = stateRef.current[sectionType] || [];
+    const index = list.findIndex(item => item.id === id);
+    const removed = index >= 0 ? list[index] : null;
+
     setState(prev => ({
       ...prev,
       [sectionType]: prev[sectionType].filter(item => item.id !== id)
     }));
-    showToast('已删除条目');
+
+    if (!removed) return;
+    showToast('已删除条目', 'info', {
+      duration: 6000,
+      action: {
+        label: '撤销',
+        onClick: () => {
+          setState(prev => {
+            const current = prev[sectionType] || [];
+            if (current.some(item => item.id === removed.id)) return prev;
+            const restored = [...current];
+            restored.splice(Math.min(index, restored.length), 0, removed);
+            return { ...prev, [sectionType]: restored };
+          });
+        }
+      }
+    });
   }, [showToast]);
 
   const moveSubitem = useCallback((sectionType, index, direction) => {
@@ -248,13 +273,14 @@ export function ResumeProvider({ children }) {
     activeTab,
     setActiveTab,
     isSyncing,
+    saveFailed,
     toasts,
     showToast,
     dismissToast,
     cropModal,
     openCropModal,
     closeCropModal
-  }), [zoom, fitScreen, activeTab, isSyncing, toasts, showToast, dismissToast, cropModal, openCropModal, closeCropModal]);
+  }), [zoom, fitScreen, activeTab, isSyncing, saveFailed, toasts, showToast, dismissToast, cropModal, openCropModal, closeCropModal]);
 
   return (
     <DataContext.Provider value={dataValue}>

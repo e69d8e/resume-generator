@@ -36,13 +36,18 @@ export default function PersonalForm() {
     reader.readAsDataURL(file);
   };
 
-  const handleRemoveAvatar = (e) => {
-    e.stopPropagation();
+  const handleRemoveAvatar = () => {
+    const previous = p.avatar;
     updatePersonal('avatar', '');
+    if (previous) {
+      showToast('已移除头像', 'info', {
+        duration: 6000,
+        action: { label: '撤销', onClick: () => updatePersonal('avatar', previous) }
+      });
+    }
   };
 
-  const handleReCrop = (e) => {
-    e.stopPropagation();
+  const handleReCrop = () => {
     if (p.avatar) {
       openCropModal(p.avatar);
     } else {
@@ -93,6 +98,7 @@ export default function PersonalForm() {
                     key={s.id}
                     type="button"
                     className={`shape-pill-btn ${currentShape === s.id ? 'active' : ''}`}
+                    aria-pressed={currentShape === s.id}
                     onClick={() => updatePersonal('avatarShape', s.id)}
                   >
                     {s.name}
@@ -102,39 +108,35 @@ export default function PersonalForm() {
             </div>
 
             <div className="avatar-controls-wrapper">
-              <div
-                className={`avatar-upload-area shape-${currentShape}`}
-                role="button"
-                tabIndex={0}
-                aria-label="上传新照片或更换头像"
-                onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                title="点击上传新照片或更换头像"
-              >
-                {p.avatar ? (
-                  <>
-                    <img id="avatar-preview-img" className="avatar-preview-img" src={p.avatar} alt="Avatar preview" />
-                    <button
-                      className="avatar-remove-btn"
-                      id="avatar-remove-btn"
-                      title="移除头像"
-                      aria-label="移除头像"
-                      style={{ display: 'flex' }}
-                      onClick={handleRemoveAvatar}
-                    >
-                      <X size={14} />
-                    </button>
-                  </>
-                ) : (
-                  <div className="avatar-upload-placeholder">
-                    <Camera size={20} />
-                    <span>点击上传照片</span>
-                  </div>
+              <div className={`avatar-upload-area shape-${currentShape}`}>
+                <button
+                  type="button"
+                  className="avatar-upload-trigger"
+                  aria-label="上传新照片或更换头像"
+                  title="点击上传新照片或更换头像"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {p.avatar ? (
+                    <img id="avatar-preview-img" className="avatar-preview-img" src={p.avatar} alt="头像预览" />
+                  ) : (
+                    <div className="avatar-upload-placeholder">
+                      <Camera size={20} />
+                      <span>点击上传照片</span>
+                    </div>
+                  )}
+                </button>
+                {p.avatar && (
+                  <button
+                    type="button"
+                    className="avatar-remove-btn"
+                    id="avatar-remove-btn"
+                    title="移除头像"
+                    aria-label="移除头像"
+                    style={{ display: 'flex' }}
+                    onClick={handleRemoveAvatar}
+                  >
+                    <X size={14} />
+                  </button>
                 )}
                 <input
                   type="file"
@@ -163,8 +165,9 @@ export default function PersonalForm() {
               <input
                 type="text"
                 id="info-avatar"
-                placeholder="或粘贴图片网络链接 https://..."
-                value={p.avatar || ''}
+                aria-label="头像图片链接"
+                placeholder={p.avatar?.startsWith('data:') ? '已上传本地图片；粘贴网络链接可替换' : '或粘贴图片网络链接 https://...'}
+                value={p.avatar?.startsWith('data:') ? '' : (p.avatar || '')}
                 onChange={(e) => {
                   const val = e.target.value;
                   if (val.startsWith('data:') && val.length > MAX_AVATAR_DATA_URL_CHARS) {

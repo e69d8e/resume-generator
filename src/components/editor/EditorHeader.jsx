@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Upload, Download, DownloadCloud, Loader, RotateCcw } from 'lucide-react';
+import { Upload, Download, DownloadCloud, Loader, RotateCcw, Printer } from 'lucide-react';
 import { useResumeData, useResumeUI } from '../../context/ResumeContext.jsx';
 import { exportStateAsJSON, parseImportedState } from '../../utils/storage.js';
 import { useExportPDF } from '../../hooks/useExportPDF.js';
@@ -32,10 +32,10 @@ export default function EditorHeader() {
       }
       if (!merged) {
         // 旧行为：任何 JSON 都能"导入成功"并静默换成默认示例数据，等于丢稿
-        showToast('无法识别的简历数据文件，请使用本工具“保存数据”导出的 JSON', 'error');
+        showToast('无法识别的简历数据文件，请使用本工具“备份”下载的 JSON', 'error');
         return;
       }
-      if (!window.confirm('导入会覆盖当前简历内容，建议先“保存数据”备份。确定继续吗？')) return;
+      if (!window.confirm('导入会覆盖当前简历内容，建议先“备份”下载 JSON。确定继续吗？')) return;
       setState(merged);
       showToast('数据导入成功！');
     };
@@ -47,7 +47,7 @@ export default function EditorHeader() {
 
   const handleExportJSON = () => {
     exportStateAsJSON(state);
-    showToast('数据导出成功！');
+    showToast('JSON 备份已下载');
   };
 
   const handleReset = () => {
@@ -79,7 +79,7 @@ export default function EditorHeader() {
           onClick={handleExportJSON}
         >
           <Download size={16} />
-          <span>保存数据</span>
+          <span>备份</span>
         </button>
         <button
           id="btn-reset"
@@ -89,6 +89,15 @@ export default function EditorHeader() {
         >
           <RotateCcw size={16} />
           <span>重置</span>
+        </button>
+        <button
+          id="btn-vector-print"
+          className="btn btn-secondary btn-icon-square"
+          title="打印或另存为 PDF（文字可复制）"
+          aria-label="打印或另存为 PDF（文字可复制）"
+          onClick={() => window.print()}
+        >
+          <Printer size={16} />
         </button>
         <button
           id="btn-print"

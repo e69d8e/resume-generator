@@ -17,6 +17,7 @@ export default function AvatarCropModal() {
   const imageRef = useRef(null);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const startPosRef = useRef({ x: 0, y: 0 });
+  const previouslyFocusedRef = useRef(null);
 
   // Determine viewport dimensions based on shape
   const isRect = selectedShape === 'rect';
@@ -26,6 +27,7 @@ export default function AvatarCropModal() {
   // Dialog semantics: Esc 关闭、打开时移入焦点、Tab 在模态框内循环
   useEffect(() => {
     if (!cropModal.isOpen) return;
+    previouslyFocusedRef.current = document.activeElement;
     const content = contentRef.current;
     if (content) content.focus();
 
@@ -50,7 +52,13 @@ export default function AvatarCropModal() {
     };
 
     document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+      const previous = previouslyFocusedRef.current;
+      if (previous && previous !== document.body && typeof previous.focus === 'function') {
+        previous.focus();
+      }
+    };
   }, [cropModal.isOpen, closeCropModal]);
 
   // 打开（或换图）时在 render 阶段同步重置：被动 useEffect 可能晚于 <img> 的 load
@@ -250,7 +258,7 @@ export default function AvatarCropModal() {
         tabIndex={-1}
         style={{ width: isRect ? 380 : 360, outline: 'none' }}
       >
-        <h3 className="crop-title">裁切与适配头像</h3>
+        <h2 className="crop-title">裁切与适配头像</h2>
 
         {/* Shape Switcher */}
         <div className="crop-shape-selector" role="group" aria-label="头像形状">
@@ -284,7 +292,7 @@ export default function AvatarCropModal() {
             key={imageKey}
             ref={imageRef}
             src={cropModal.imageUrl}
-            alt="Crop target"
+            alt="头像预览"
             className="crop-image"
             draggable={false}
             onLoad={handleImageLoad}
@@ -303,7 +311,7 @@ export default function AvatarCropModal() {
           />
         </div>
 
-        <div className="crop-hint">支持鼠标拖拽平移、滚轮缩放</div>
+        <div className="crop-hint">拖动图片调整位置，使用下方滑块缩放</div>
 
         {/* Zoom Controls */}
         <div className="crop-zoom-row">

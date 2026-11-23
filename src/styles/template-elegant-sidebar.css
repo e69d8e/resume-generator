@@ -234,6 +234,15 @@
   gap: 20px;
 }
 
+/* 续页没有侧栏内容时让主栏占满整行，避免 30% 空白侧栏 */
+.template-sidebar .resume-body.no-side-col {
+  display: block;
+}
+
+.template-sidebar .resume-body.no-side-col .main-col {
+  width: 100%;
+}
+
 .template-sidebar .sidebar-col {
   width: 30%;
   flex-shrink: 0;
@@ -392,4 +401,10 @@
   border-radius: 6px;
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+/* 默认间距略收紧：默认示例内容可完整落在一页，避免第 2 页只剩一组技能标签 */
+.resume-page.template-elegant.spacing-normal {
+  --sec-gap: 8px;
+  --item-gap: 4px;
 }

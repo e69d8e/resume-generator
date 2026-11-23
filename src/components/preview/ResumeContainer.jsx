@@ -11,6 +11,7 @@ export default function ResumeContainer({ onPageCountChange }) {
   const containerRef = useRef(null);
   const wrapperRef = useRef(null);
   const pagesJsonRef = useRef(null);
+  const autoFitDoneRef = useRef(false);
 
   // 分页计算包含几十次 DOM 挂载测量，成本高：挂载时同步算一次保证首屏正确，
   // 之后跟随 deferred 值低优先级更新，打字不卡输入
@@ -58,7 +59,13 @@ export default function ResumeContainer({ onPageCountChange }) {
 
     let raf = 0;
     const calculateFit = () => {
-      const width = wrapper.clientWidth - 48;
+      // 扣除预览容器自身的左右 padding。之前固定减 48px，但桌面实际是 40px，
+      // 导致“适应屏幕”后左侧仍被裁掉一截。
+      const styles = window.getComputedStyle(wrapper);
+      const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
+      const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
+      const horizontalPadding = paddingLeft + paddingRight || 48;
+      const width = wrapper.clientWidth - horizontalPadding;
       const a4WidthPx = 794; // 210mm at 96 DPI
       if (width > 0) {
         const targetZoom = Math.min(ZOOM_FIT_CAP, Math.max(ZOOM_MIN, width / a4WidthPx));
@@ -68,6 +75,7 @@ export default function ResumeContainer({ onPageCountChange }) {
 
     calculateFit();
     // ResizeObserver 同时覆盖窗口缩放与编辑面板宽度变化（tab 切换/折叠）
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(raf);
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(calculateFit);
@@ -78,6 +86,36 @@ export default function ResumeContainer({ onPageCountChange }) {
       observer.disconnect();
     };
   }, [fitScreen, setZoom]);
+
+  // 首次可见时若预览列放不下 A4，自动进入“适应屏幕”。
+  // 移动端编辑视图里 preview 是隐藏的（clientWidth=0），等它显示后由 ResizeObserver 触发。
+  useEffect(() => {
+    if (fitScreen || autoFitDoneRef.current) return;
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+
+    let raf = 0;
+    const checkInitialFit = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const width = wrapper.clientWidth;
+        if (width <= 0) return;
+        autoFitDoneRef.current = true;
+        if (width < 794 + 80) {
+          setFitScreen(true);
+        }
+      });
+    };
+
+    checkInitialFit();
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(raf);
+    const observer = new ResizeObserver(checkInitialFit);
+    observer.observe(wrapper);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [fitScreen, setFitScreen]);
 
   // Ctrl / Cmd + Wheel zoom
   useEffect(() => {
@@ -116,15 +154,20 @@ export default function ResumeContainer({ onPageCountChange }) {
   }, [updatePersonal, updateSummary, updateSubitem, updateSkillTag]);
 
   return (
-    <div ref={wrapperRef} className="preview-container">
+    <div
+      ref={wrapperRef}
+      className="preview-container"
+      role="region"
+      aria-label="简历预览"
+      tabIndex={0}
+    >
       <div
         id="resume-container"
         ref={containerRef}
         className="resume-container"
         style={{
           transform: `scale(${zoom})`,
-          transformOrigin: 'top center',
-          transition: 'transform 0.15s cubic-bezier(0.4, 0, 0.2, 1)'
+          transformOrigin: 'top center'
         }}
         onBlur={handleContentEditableBlur}
       >

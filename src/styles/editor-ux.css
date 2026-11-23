@@ -68,8 +68,11 @@
   color: var(--ui-text-muted);
   cursor: pointer;
   padding: 4px;
+  min-width: 28px;
+  min-height: 28px;
   display: flex;
   align-items: center;
+  justify-content: center;
   border-radius: 4px;
   transition: var(--transition);
 }
@@ -103,8 +106,11 @@
   color: var(--ui-text-muted);
   cursor: pointer;
   padding: 3px 4px;
+  min-width: 28px;
+  min-height: 28px;
   display: flex;
   align-items: center;
+  justify-content: center;
   transition: var(--transition);
 }
 
@@ -126,13 +132,51 @@
   opacity: 0.6;
   cursor: pointer;
   padding: 2px;
+  min-width: 28px;
+  min-height: 28px;
   display: flex;
   align-items: center;
+  justify-content: center;
   flex: none;
 }
 
 .toast-close-btn:hover {
   opacity: 1;
+}
+
+.toast-action-btn {
+  background: none;
+  border: 1px solid rgba(250, 249, 245, 0.35);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-on-dark);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  min-height: 28px;
+  cursor: pointer;
+  flex: none;
+}
+
+.toast-action-btn:hover {
+  background: rgba(250, 249, 245, 0.1);
+}
+
+.toast-message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  .visibility-btn,
+  .move-btn,
+  .order-btn,
+  .avatar-remove-btn,
+  .shape-pill-btn,
+  .col-badge {
+    min-width: 32px;
+    min-height: 32px;
+  }
 }
 
 .section-name-text {

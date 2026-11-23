@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Edit3, Eye } from 'lucide-react';
 import { useResumeUI } from './context/ResumeContext.jsx';
 import EditorHeader from './components/editor/EditorHeader.jsx';
@@ -11,42 +11,25 @@ import ToastContainer from './components/common/Toast.jsx';
 import AvatarCropModal from './components/common/AvatarCropModal.jsx';
 
 export default function App() {
-  const { activeTab, fitScreen, setFitScreen } = useResumeUI();
+  const { activeTab, setFitScreen } = useResumeUI();
   const [pageCount, setPageCount] = useState(1);
   const [mobileView, setMobileView] = useState('edit'); // 'edit' | 'preview'
-  const editViewFitRef = useRef(false);
 
   const handleMobileSwitch = (view) => {
     setMobileView(view);
-    if (view === 'preview') {
-      // 进入预览强制"适应屏幕"，切回编辑时还原用户原先的缩放模式
-      editViewFitRef.current = fitScreen;
-      setFitScreen(true);
-    } else {
-      setFitScreen(editViewFitRef.current);
-    }
+    if (view === 'preview') setFitScreen(true);
   };
 
   return (
-    <div className={`app-container ${mobileView === 'preview' ? 'active-preview' : ''}`}>
-      {/* Left Panel: Editor */}
-      <aside className="editor-panel">
-        <EditorHeader />
-        <EditorTabs />
-        {activeTab === 'tab-content' ? <ContentTab /> : <LayoutTab />}
-      </aside>
+    <main className={`app-container ${mobileView === 'preview' ? 'active-preview' : ''}`}>
+      <a className="skip-link" href="#resume-preview">跳到简历预览</a>
 
-      {/* Right Panel: Live Preview */}
-      <main className="preview-panel">
-        <PreviewToolbar pageCount={pageCount} />
-        <ResumeContainer onPageCountChange={setPageCount} />
-      </main>
-
-      {/* Mobile Navigation Bar */}
+      {/* Mobile Navigation Bar — DOM 放在编辑器之前，键盘用户不必穿过全部表单才能切预览 */}
       <div className="mobile-nav">
         <button
           type="button"
           className={`mobile-nav-btn ${mobileView === 'edit' ? 'active' : ''}`}
+          aria-current={mobileView === 'edit' ? 'page' : undefined}
           onClick={() => handleMobileSwitch('edit')}
         >
           <Edit3 size={16} />
@@ -55,6 +38,7 @@ export default function App() {
         <button
           type="button"
           className={`mobile-nav-btn ${mobileView === 'preview' ? 'active' : ''}`}
+          aria-current={mobileView === 'preview' ? 'page' : undefined}
           onClick={() => handleMobileSwitch('preview')}
         >
           <Eye size={16} />
@@ -62,9 +46,22 @@ export default function App() {
         </button>
       </div>
 
+      {/* Left Panel: Editor */}
+      <aside className="editor-panel" aria-label="简历编辑器">
+        <EditorHeader />
+        <EditorTabs />
+        {activeTab === 'tab-content' ? <ContentTab /> : <LayoutTab />}
+      </aside>
+
+      {/* Right Panel: Live Preview */}
+      <section id="resume-preview" className="preview-panel" tabIndex={-1}>
+        <PreviewToolbar pageCount={pageCount} />
+        <ResumeContainer onPageCountChange={setPageCount} />
+      </section>
+
       {/* Overlays */}
       <ToastContainer />
       <AvatarCropModal />
-    </div>
+    </main>
   );
 }

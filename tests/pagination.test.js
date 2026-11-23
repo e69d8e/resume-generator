@@ -184,6 +184,33 @@ describe('Pagination Engine & Measurement Cache', () => {
       pages.forEach((page) => expect(measure(page.join(''))).toBeLessThanOrEqual(1000));
     });
 
+    it('should prefer a paragraph boundary when splitting long text', () => {
+      const sectionEl = document.createElement('section');
+      sectionEl.className = 'resume-section section-summary';
+      sectionEl.innerHTML = '<div class="resume-section-title"><span>自我评价</span></div><div class="resume-summary">' +
+        '甲'.repeat(40) + '\n' + '乙'.repeat(80) + '</div>';
+
+      const measure = (html) => {
+        const text = /<div class="resume-summary">([\s\S]*?)<\/div>/.exec(html)?.[1] || '';
+        return text.length * 10 + 40;
+      };
+
+      const pages = paginateSectionsIntoPages([sectionEl], {
+        pagePrefixHTML: '',
+        continuationPrefixHTML: '',
+        pageContentHeight: 500,
+        cachedMeasure: measure
+      });
+
+      const chunks = pages.map((page) => {
+        const match = /<div class="resume-summary">([\s\S]*?)<\/div>/.exec(page.join(''));
+        return match ? match[1] : '';
+      });
+      expect(chunks.length).toBeGreaterThan(1);
+      expect(chunks[0].trimEnd().endsWith('甲')).toBe(true);
+      expect(chunks[1].trimStart().startsWith('乙')).toBe(true);
+    });
+
     it('should place an oversized item-less section on its own page without looping', () => {
       const sections = [
         {
@@ -265,6 +292,29 @@ describe('Pagination Engine & Measurement Cache', () => {
       expect(pages[0].body).toContain('张三');
       // 第 2 页不再重复静态头像/联系方式
       expect(pages[1].body).not.toContain('avatar-container');
+    });
+
+    it('should omit an empty side column on continuation pages', () => {
+      const bodyHTML = `
+        <div class="resume-body">
+          <div class="sidebar-col">
+            <div class="sidebar-contacts" data-h="100">联系方式</div>
+          </div>
+          <div class="main-col">
+            <section class="resume-section section-experience" data-h="900">经历一</section>
+            <section class="resume-section section-education" data-h="900">经历二</section>
+          </div>
+        </div>`;
+
+      const pages = paginateComplexLayout('<header data-h="100"></header>', bodyHTML, 1000, '', measurePage, { template: 'sidebar' });
+
+      expect(pages.length).toBe(2);
+      expect(pages[0].body).toContain('sidebar-col');
+      expect(pages[0].body).not.toContain('no-side-col');
+      // 第 2 页侧栏没有内容：不输出空列，主栏占满
+      expect(pages[1].body).not.toContain('sidebar-col');
+      expect(pages[1].body).toContain('no-side-col');
+      expect(pages[1].body).toContain('main-col');
     });
 
     it('should render skill tags with 4-segment data-path for preview editing', () => {

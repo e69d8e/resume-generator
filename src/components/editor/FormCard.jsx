@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
 import { CARD_TITLE_CONFIG } from '../../constants/defaultState.js';
-import CollapseHeader from '../common/CollapseHeader.jsx';
 
 function getCardTitle(sectionType, item) {
   const cfg = CARD_TITLE_CONFIG[sectionType];
@@ -26,13 +25,23 @@ export default function FormCard({
 
   return (
     <div className={`item-card ${collapsed ? 'collapsed' : ''}`} data-id={item.id}>
-      <CollapseHeader collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} className="item-card-header" label={`展开或折叠条目：${title}`}>
-        <span className="item-card-title">{title}</span>
-        <div className="item-card-actions" onClick={(e) => e.stopPropagation()}>
+      <div className="item-card-header">
+        <button
+          type="button"
+          className="item-card-toggle"
+          aria-expanded={!collapsed}
+          aria-label={`展开或折叠条目：${title}`}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          <span className="item-card-title">{title}</span>
+          <ChevronDown className="chevron-toggle" size={16} />
+        </button>
+        <div className="item-card-actions">
           <button
             type="button"
             className="order-btn"
             title="上移"
+            aria-label="上移条目"
             disabled={index === 0}
             onClick={() => onMove(sectionType, index, 'up')}
           >
@@ -42,6 +51,7 @@ export default function FormCard({
             type="button"
             className="order-btn"
             title="下移"
+            aria-label="下移条目"
             disabled={index === totalItems - 1}
             onClick={() => onMove(sectionType, index, 'down')}
           >
@@ -54,21 +64,23 @@ export default function FormCard({
           >
             删除
           </button>
-          <ChevronDown className="chevron-toggle" size={16} />
         </div>
-      </CollapseHeader>
+      </div>
 
       <div className="item-card-content">
         <div className="form-grid">
           {fields.map(f => {
             const val = item[f.name] ?? '';
             const isFullWidth = f.fullWidth ? ' full-width' : '';
+            const fieldId = `${sectionType}-${item.id}-${f.name}`;
 
             if (f.type === 'textarea') {
               return (
                 <div key={f.name} className={`input-group${isFullWidth}`}>
-                  <label>{f.label}</label>
+                  <label htmlFor={fieldId}>{f.label}</label>
                   <textarea
+                    id={fieldId}
+                    name={f.name}
                     rows={f.rows || 3}
                     placeholder={f.placeholder || ''}
                     value={val}
@@ -80,9 +92,11 @@ export default function FormCard({
 
             return (
               <div key={f.name} className={`input-group${isFullWidth}`}>
-                <label>{f.label}</label>
+                <label htmlFor={fieldId}>{f.label}</label>
                 <input
                   type="text"
+                  id={fieldId}
+                  name={f.name}
                   placeholder={f.placeholder || ''}
                   value={val}
                   onChange={(e) => onUpdateField(sectionType, item.id, f.name, e.target.value)}

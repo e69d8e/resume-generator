@@ -102,6 +102,15 @@
   gap: 22px;
 }
 
+/* 续页没有侧栏内容时让主栏占满整行，避免空白侧栏卡片 */
+.template-modern .resume-body.no-side-col {
+  display: block;
+}
+
+.template-modern .resume-body.no-side-col .main-col {
+  width: 100%;
+}
+
 .template-modern .main-col {
   display: flex;
   flex-direction: column;

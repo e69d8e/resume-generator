@@ -428,14 +428,26 @@ function maxFittingPrefix(chars, fits) {
       hi = mid - 1;
     }
   }
-  // 尽量在空白/标点处断开，避免把英文单词劈成两半
+  // 优先在段落边界断开；没有段落边界时再回退到空白/标点，避免把英文单词或
+  // 中文句子从中间劈开。段落边界允许回退 200 字符，避免为了凑满一页而跨段。
   if (best > 0 && best < chars.length) {
-    for (let i = best - 1; i >= Math.max(0, best - 24); i--) {
-      if (/[\s，。、；：！？,.;:!?)\]】]$/.test(chars[i])) {
-        best = i + 1;
+    let boundary = -1;
+    for (let i = best - 1; i >= Math.max(0, best - 200); i--) {
+      if (chars[i] === '\n') {
+        boundary = i + 1;
         break;
       }
     }
+    if (boundary < 0) {
+      for (let i = best - 1; i >= Math.max(0, best - 80); i--) {
+        if (/[\s，。、；：！？,.;:!?)\]】]$/.test(chars[i])) {
+          boundary = i + 1;
+          break;
+        }
+      }
+    }
+    // 不要为了段落边界把一页缩得太短
+    if (boundary > 0 && boundary >= best * 0.55) best = boundary;
   }
   return best;
 }
@@ -611,15 +623,19 @@ export function paginateComplexLayout(headerHTML, bodyHTML, pageContentHeight, c
   for (let i = 0; i < maxPages; i++) {
     const mainContent = (mainPages[i] || []).join('');
     const sideContent = (sidePages[i] || []).join('');
+    // 侧栏只在第 1 页有静态内容（头像/联系方式）或本页确有侧栏 section 时输出。
+    // 否则续页会留下一个空的带背景/边框侧栏，把主栏挤窄。
+    const showSide = Boolean(sideCol) && Boolean(side.staticHTML || side.sections.length) && (i === 0 || sideContent.trim() !== '');
 
     // sidebar 模板的侧栏在左，主栏在右
     const columnsHTML = isSidebar
-      ? `${sideCol ? `<div class="${sideCol.className}">${sideContent}</div>` : ''}<div class="main-col">${mainContent}</div>`
-      : `<div class="main-col">${mainContent}</div>${sideCol ? `<div class="${sideCol.className}">${sideContent}</div>` : ''}`;
+      ? `${showSide ? `<div class="${sideCol.className}">${sideContent}</div>` : ''}<div class="main-col">${mainContent}</div>`
+      : `<div class="main-col">${mainContent}</div>${showSide ? `<div class="${sideCol.className}">${sideContent}</div>` : ''}`;
+    const bodyClassName = showSide ? bodyClass : `${bodyClass} no-side-col`;
 
     pages.push({
       header: i === 0 ? headerHTML : '',
-      body: `<div class="${bodyClass}">${columnsHTML}</div>`
+      body: `<div class="${bodyClassName}">${columnsHTML}</div>`
     });
   }
 

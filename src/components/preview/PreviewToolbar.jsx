@@ -5,7 +5,7 @@ import { useExportPDF } from '../../hooks/useExportPDF.js';
 import { ZOOM_MIN, ZOOM_MAX, ZOOM_STEP } from '../../constants/defaultState.js';
 
 export default function PreviewToolbar({ pageCount = 1 }) {
-  const { isSyncing, zoom, setZoom, fitScreen, setFitScreen } = useResumeUI();
+  const { isSyncing, saveFailed, zoom, setZoom, fitScreen, setFitScreen } = useResumeUI();
   const { isExporting, handleExportPDF } = useExportPDF();
   const [zoomInputValue, setZoomInputValue] = useState(`${Math.round(zoom * 100)}%`);
 
@@ -51,15 +51,15 @@ export default function PreviewToolbar({ pageCount = 1 }) {
   return (
     <div className="preview-toolbar">
       <div className="toolbar-left">
-        <span className="status-indicator">
-          <span className={`pulse-dot ${isSyncing ? 'syncing' : ''}`} />
-          {isSyncing ? '同步中...' : '实时同步中'}
+        <span className={`status-indicator ${saveFailed ? 'save-failed' : ''}`}>
+          <span className={`pulse-dot ${isSyncing ? 'syncing' : ''} ${saveFailed ? 'error' : ''}`} />
+          <span className="status-text">{saveFailed ? '保存失败' : isSyncing ? '保存中...' : '已自动保存'}</span>
         </span>
 
         <span
           id="page-count"
           className={`page-count-badge ${pageCount > 1 ? 'multi-page' : ''}`}
-          title={pageCount > 1 ? `当前简历共 ${pageCount} 页，建议精简内容以适配单页` : '当前简历页数'}
+          title={pageCount > 1 ? `当前简历共 ${pageCount} 页` : '当前简历页数'}
         >
           <FileText size={14} />
           <span>{pageCount} 页</span>
@@ -68,7 +68,7 @@ export default function PreviewToolbar({ pageCount = 1 }) {
         <button
           id="btn-print-preview"
           className="btn btn-primary btn-print-preview"
-          title="免打印直接下载，支持中文不乱码且排版一致"
+          title="导出图片版 PDF，排版稳定；如需可选中文字请使用浏览器打印"
           onClick={handleExportPDF}
           disabled={isExporting}
         >
@@ -91,6 +91,7 @@ export default function PreviewToolbar({ pageCount = 1 }) {
           id="btn-zoom-out"
           className="toolbar-btn"
           title="缩小"
+          aria-label="缩小预览"
           onClick={handleZoomOut}
         >
           <Minus size={16} />
@@ -109,6 +110,7 @@ export default function PreviewToolbar({ pageCount = 1 }) {
           id="btn-zoom-in"
           className="toolbar-btn"
           title="放大"
+          aria-label="放大预览"
           onClick={handleZoomIn}
         >
           <Plus size={16} />
@@ -118,6 +120,8 @@ export default function PreviewToolbar({ pageCount = 1 }) {
           id="btn-fit-screen"
           className={`toolbar-btn ${fitScreen ? 'active' : ''}`}
           title="适应屏幕"
+          aria-label="适应屏幕"
+          aria-pressed={fitScreen}
           onClick={handleFitScreen}
         >
           <Maximize2 size={16} />

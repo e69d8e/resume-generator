@@ -59,6 +59,7 @@ export default function SectionSorter() {
                 className={`visibility-btn ${isVisible ? 'visible' : 'hidden'}`}
                 title={isVisible ? '隐藏模块' : '显示模块'}
                 aria-label={isVisible ? `隐藏${displayName}` : `显示${displayName}`}
+                aria-pressed={isVisible}
                 onClick={() => toggleSectionVisibility(section, !isVisible)}
               >
                 {isVisible ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -74,6 +75,8 @@ export default function SectionSorter() {
                   type="button"
                   className={`col-badge ${isLeft ? 'left-col' : 'right-col'}`}
                   title={`切换到${isLeft ? '侧栏 (右栏)' : '主栏 (左栏)'}`}
+                  aria-label={`${displayName}：当前${isLeft ? '主栏' : '侧栏'}，点击切换`}
+                  aria-pressed={isLeft}
                   onClick={() => toggleSectionColumn(section)}
                 >
                   {isLeft ? '主栏' : '侧栏'}

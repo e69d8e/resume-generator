@@ -11,7 +11,7 @@ export default function LayoutTab() {
   const [orderCollapsed, setOrderCollapsed] = useState(false);
 
   return (
-    <div id="tab-layout" className="tab-content active" role="tabpanel">
+    <div id="tab-layout" className="tab-content active" role="tabpanel" aria-labelledby="tab-btn-layout">
       <div className="layout-container" style={{ padding: '16px 24px 40px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Customization Panel */}
         <section className={`control-card customization-card ${customizerCollapsed ? 'collapsed' : ''}`}>
@@ -33,6 +33,7 @@ export default function LayoutTab() {
                     key={tpl.id}
                     type="button"
                     className={`template-btn ${state.template === tpl.id ? 'active' : ''}`}
+                    aria-pressed={state.template === tpl.id}
                     onClick={() => setTemplate(tpl.id)}
                   >
                     <span className={`preview-dot ${tpl.dotClass}`} />
@@ -53,6 +54,8 @@ export default function LayoutTab() {
                     className={`color-preset-btn ${state.theme === preset.id ? 'active' : ''}`}
                     style={{ '--preset-color': preset.color, '--preset-accent': preset.accent }}
                     title={preset.name}
+                    aria-label={`主题色：${preset.name}`}
+                    aria-pressed={state.theme === preset.id}
                     onClick={() => setTheme(preset.id)}
                   />
                 ))}

@@ -363,3 +363,9 @@
   content: ",";
   margin-right: 4px;
 }
+
+/* 默认间距略收紧：默认示例内容可完整落在一页，避免第 2 页只剩一组技能标签 */
+.resume-page.template-creative.spacing-normal {
+  --sec-gap: 4px;
+  --item-gap: 3px;
+}

@@ -6,8 +6,8 @@ export const DEFAULT_SECTION_COLUMNS = {
   education: 'right'
 };
 
-// 预览缩放边界（比例值），输入框按百分比 40~150 校验
-export const ZOOM_MIN = 0.4;
+// 预览缩放边界（比例值），输入框按百分比 30~150 校验
+export const ZOOM_MIN = 0.3;
 export const ZOOM_MAX = 1.5;
 export const ZOOM_STEP = 0.05;
 export const ZOOM_FIT_CAP = 1.2;
@@ -111,9 +111,9 @@ export const TEMPLATES = [
 ];
 
 export const FONTS = [
-  { id: 'font-sans', name: '无衬线 (Inter / 微软雅黑)' },
-  { id: 'font-serif', name: '衬线体 (Outfit / 宋体)' },
-  { id: 'font-tech', name: '经典楷体 (STKaiti / 楷体)' }
+  { id: 'font-sans', name: '无衬线 / Inter' },
+  { id: 'font-serif', name: '衬线 / 宋体' },
+  { id: 'font-tech', name: '楷体 / STKaiti' }
 ];
 
 export const SPACINGS = [

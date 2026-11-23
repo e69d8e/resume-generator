@@ -23,7 +23,7 @@ describe('React Application & UI Workflows', () => {
 
     expect(screen.getByText('Resumify')).toBeDefined();
     expect(screen.getByText('导入')).toBeDefined();
-    expect(screen.getByText('保存数据')).toBeDefined();
+    expect(screen.getByText('备份')).toBeDefined();
     expect(screen.getAllByText('导出 PDF').length).toBeGreaterThanOrEqual(1);
 
     // Default mock data rendered in preview
@@ -32,10 +32,10 @@ describe('React Application & UI Workflows', () => {
     expect(screen.getByText('自我评价')).toBeDefined();
   });
 
-  it('should switch between "内容编辑" and "排版与板块" tabs', () => {
+  it('should switch between "内容编辑" and "排版与模块" tabs', () => {
     renderApp();
 
-    const layoutTabBtn = screen.getByText('排版与板块');
+    const layoutTabBtn = screen.getByText('排版与模块');
     fireEvent.click(layoutTabBtn);
 
     expect(screen.getByText('排版与主题定制')).toBeDefined();
@@ -60,7 +60,7 @@ describe('React Application & UI Workflows', () => {
   it('should allow switching templates in layout tab', () => {
     renderApp();
 
-    const layoutTabBtn = screen.getByText('排版与板块');
+    const layoutTabBtn = screen.getByText('排版与模块');
     fireEvent.click(layoutTabBtn);
 
     const elegantBtn = screen.getByText('优雅经典 (Elegant)');
