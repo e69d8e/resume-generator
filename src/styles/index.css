@@ -9,5 +9,8 @@
 @import './editor-ux.css';
 @import './template-geek-minimal.css';
 @import './template-creative-compact.css';
-@import './print.css';
 @import './responsive.css';
+@import './toy-adapt.css';
+@import './features.css';
+/* print.css 必须位于最末，确保 @media print 覆盖 responsive/toy-adapt/features 中的移动端隐藏规则 */
+@import './print.css';

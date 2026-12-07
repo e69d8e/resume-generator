@@ -1,7 +1,17 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { Minimize2, Maximize2, RotateCcw } from 'lucide-react';
 import { useResumeData, useResumeUI } from '../../context/ResumeContext.jsx';
 import { AVATAR_SHAPES } from '../../constants/defaultState.js';
+
+function isPointerOutsideDialog(event, dialog) {
+  const rect = dialog.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+}
 
 export default function AvatarCropModal() {
   const { state, updatePersonal } = useResumeData();
@@ -12,54 +22,71 @@ export default function AvatarCropModal() {
   const [isDragging, setIsDragging] = useState(false);
   const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
 
+  const dialogRef = useRef(null);
   const viewportRef = useRef(null);
-  const contentRef = useRef(null);
   const imageRef = useRef(null);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const startPosRef = useRef({ x: 0, y: 0 });
-  const previouslyFocusedRef = useRef(null);
+  const titleId = useId();
 
   // Determine viewport dimensions based on shape
   const isRect = selectedShape === 'rect';
   const viewportWidth = isRect ? 210 : 240;
   const viewportHeight = isRect ? 280 : 240;
 
-  // Dialog semantics: Esc 关闭、打开时移入焦点、Tab 在模态框内循环
+  // 原生 <dialog> 开关同步：由浏览器原生提供顶层渲染、焦点圈定、Esc 关闭与焦点还原
   useEffect(() => {
-    if (!cropModal.isOpen) return;
-    previouslyFocusedRef.current = document.activeElement;
-    const content = contentRef.current;
-    if (content) content.focus();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        closeCropModal();
-        return;
+    if (cropModal.isOpen) {
+      if (!dialog.open && typeof dialog.showModal === 'function') {
+        dialog.showModal();
       }
-      if (e.key !== 'Tab' || !content) return;
-      const focusables = content.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex="0"]');
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [cropModal.isOpen]);
+
+  // 同步原生关闭事件并重置 returnValue；对不支持 closedby="any" 的浏览器（Safari 等）提供坐标级轻触外部关闭兜底
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => {
+      dialog.returnValue = '';
+      closeCropModal();
+    };
+    dialog.addEventListener('close', handleClose);
+
+    const supportsClosedBy =
+      typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
+    let pressedOutside = false;
+
+    // 要求按下与抬起均在弹窗外部，避免裁切拖拽滑出边界时误关闭弹窗
+    const handlePointerDown = (event) => {
+      pressedOutside = isPointerOutsideDialog(event, dialog);
+    };
+    const handlePointerUp = (event) => {
+      if (pressedOutside && isPointerOutsideDialog(event, dialog)) {
+        dialog.close();
       }
+      pressedOutside = false;
     };
 
-    document.addEventListener('keydown', handleKeyDown, true);
+    if (!supportsClosedBy) {
+      dialog.addEventListener('pointerdown', handlePointerDown);
+      dialog.addEventListener('pointerup', handlePointerUp);
+    }
+
     return () => {
-      document.removeEventListener('keydown', handleKeyDown, true);
-      const previous = previouslyFocusedRef.current;
-      if (previous && previous !== document.body && typeof previous.focus === 'function') {
-        previous.focus();
+      dialog.removeEventListener('close', handleClose);
+      if (!supportsClosedBy) {
+        dialog.removeEventListener('pointerdown', handlePointerDown);
+        dialog.removeEventListener('pointerup', handlePointerUp);
       }
     };
-  }, [cropModal.isOpen, closeCropModal]);
+  }, [closeCropModal]);
 
   // 打开（或换图）时在 render 阶段同步重置：被动 useEffect 可能晚于 <img> 的 load
   // 事件执行，那样会把 onLoad 写入的原图尺寸/居中结果又改回 0，导致图片不按 cover
@@ -240,115 +267,117 @@ export default function AvatarCropModal() {
     };
     img.src = cropModal.imageUrl;
   }, [naturalSize, isRect, viewportWidth, viewportHeight, zoom, pos, selectedShape, cropModal.imageUrl, updatePersonal, closeCropModal, showToast]);
-  if (!cropModal.isOpen) return null;
 
   const baseScale = naturalSize.width ? Math.max(viewportWidth / naturalSize.width, viewportHeight / naturalSize.height) : 1;
   const currentRenderW = naturalSize.width * baseScale * zoom;
   const currentRenderH = naturalSize.height * baseScale * zoom;
 
   return (
-    <div className="crop-modal" style={{ display: 'flex' }}>
-      <div className="crop-modal-backdrop" onClick={closeCropModal} aria-hidden="true" />
-      <div
-        ref={contentRef}
-        className="crop-modal-content"
-        role="dialog"
-        aria-modal="true"
-        aria-label="裁切与适配头像"
-        tabIndex={-1}
-        style={{ width: isRect ? 380 : 360, outline: 'none' }}
-      >
-        <h2 className="crop-title">裁切与适配头像</h2>
+    <dialog
+      ref={dialogRef}
+      className="crop-dialog"
+      closedby="any"
+      aria-labelledby={titleId}
+      style={{ width: isRect ? 380 : 360 }}
+    >
+      {cropModal.isOpen && (
+        <>
+          <h1 id={titleId} className="crop-title">裁切与适配头像</h1>
 
-        {/* Shape Switcher */}
-        <div className="crop-shape-selector" role="group" aria-label="头像形状">
-          {AVATAR_SHAPES.map(s => (
-            <button
-              key={s.id}
-              type="button"
-              className={`crop-shape-btn ${selectedShape === s.id ? 'active' : ''}`}
-              aria-pressed={selectedShape === s.id}
-              onClick={() => handleShapeChange(s.id)}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
+          {/* Shape Switcher */}
+          <div className="crop-shape-selector" role="group" aria-label="头像形状">
+            {AVATAR_SHAPES.map(s => (
+              <button
+                key={s.id}
+                type="button"
+                className={`crop-shape-btn ${selectedShape === s.id ? 'active' : ''}`}
+                aria-pressed={selectedShape === s.id}
+                onClick={() => handleShapeChange(s.id)}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
 
-        {/* Viewport */}
-        <div
-          ref={viewportRef}
-          className={`crop-viewport shape-${selectedShape}`}
-          style={{
-            width: viewportWidth,
-            height: viewportHeight,
-            borderRadius: selectedShape === 'circle' ? '50%' : selectedShape === 'square' ? '12px' : '8px'
-          }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-        >
-          <img
-            key={imageKey}
-            ref={imageRef}
-            src={cropModal.imageUrl}
-            alt="头像预览"
-            className="crop-image"
-            draggable={false}
-            onLoad={handleImageLoad}
-            style={{
-              width: currentRenderW > 0 ? `${currentRenderW}px` : 'auto',
-              height: currentRenderH > 0 ? `${currentRenderH}px` : 'auto',
-              transform: `translate(${pos.x}px, ${pos.y}px)`,
-              cursor: isDragging ? 'grabbing' : 'grab'
-            }}
-          />
+          {/* Viewport */}
           <div
-            className="crop-mask-ring"
+            ref={viewportRef}
+            className={`crop-viewport shape-${selectedShape}`}
             style={{
+              width: viewportWidth,
+              height: viewportHeight,
               borderRadius: selectedShape === 'circle' ? '50%' : selectedShape === 'square' ? '12px' : '8px'
             }}
-          />
-        </div>
-
-        <div className="crop-hint">拖动图片调整位置，使用下方滑块缩放</div>
-
-        {/* Zoom Controls */}
-        <div className="crop-zoom-row">
-          <Minimize2 size={16} />
-          <input
-            type="range"
-            id="crop-zoom"
-            min="0.3"
-            max="3.5"
-            step="0.01"
-            value={zoom}
-            aria-label="缩放比例"
-            onChange={(e) => handleSliderZoomChange(parseFloat(e.target.value))}
-          />
-          <Maximize2 size={16} />
-          <button
-            type="button"
-            className="crop-reset-btn"
-            title="重置居中"
-            aria-label="重置居中"
-            onClick={() => {
-              setZoom(1);
-              if (naturalSize.width > 0) {
-                resetToCenter(naturalSize.width, naturalSize.height, viewportWidth, viewportHeight, 1);
-              }
-            }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
           >
-            <RotateCcw size={14} />
-          </button>
-        </div>
+            <img
+              key={imageKey}
+              ref={imageRef}
+              src={cropModal.imageUrl}
+              alt="头像预览"
+              className="crop-image"
+              draggable={false}
+              onLoad={handleImageLoad}
+              style={{
+                width: currentRenderW > 0 ? `${currentRenderW}px` : 'auto',
+                height: currentRenderH > 0 ? `${currentRenderH}px` : 'auto',
+                transform: `translate(${pos.x}px, ${pos.y}px)`,
+                cursor: isDragging ? 'grabbing' : 'grab'
+              }}
+            />
+            <div
+              className="crop-mask-ring"
+              style={{
+                borderRadius: selectedShape === 'circle' ? '50%' : selectedShape === 'square' ? '12px' : '8px'
+              }}
+            />
+          </div>
 
-        {/* Actions */}
-        <div className="crop-actions">
-          <button className="btn btn-secondary" onClick={closeCropModal}>取消</button>
-          <button className="btn btn-primary" onClick={handleConfirm}>确认使用此头像</button>
-        </div>
-      </div>
-    </div>
+          <div className="crop-hint">拖动图片调整位置，使用下方滑块缩放</div>
+
+          {/* Zoom Controls */}
+          <div className="crop-zoom-row">
+            <Minimize2 size={16} aria-hidden="true" />
+            <input
+              type="range"
+              id="crop-zoom"
+              min="0.3"
+              max="3.5"
+              step="0.01"
+              value={zoom}
+              aria-label="缩放比例"
+              onChange={(e) => handleSliderZoomChange(parseFloat(e.target.value))}
+            />
+            <Maximize2 size={16} aria-hidden="true" />
+            <button
+              type="button"
+              className="crop-reset-btn"
+              title="重置居中"
+              aria-label="重置居中"
+              onClick={() => {
+                setZoom(1);
+                if (naturalSize.width > 0) {
+                  resetToCenter(naturalSize.width, naturalSize.height, viewportWidth, viewportHeight, 1);
+                }
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Actions */}
+          <div className="crop-actions">
+            <form method="dialog" className="crop-cancel-form">
+              <button type="submit" className="btn btn-secondary" value="cancel">取消</button>
+            </form>
+            <button type="button" className="btn btn-primary" autoFocus onClick={handleConfirm}>
+              确认使用此头像
+            </button>
+          </div>
+        </>
+      )}
+    </dialog>
   );
 }

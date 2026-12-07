@@ -1,6 +1,23 @@
 import React, { useState } from 'react';
-import { ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
+import { ChevronUp, ChevronDown, Sparkles } from 'lucide-react';
 import { CARD_TITLE_CONFIG } from '../../constants/defaultState.js';
+import { useResumeUI } from '../../context/ResumeContext.jsx';
+
+// 独立叶子组件订阅 UIContext，避免 toast/zoom 变化触发整张 FormCard 重渲染
+function StarPolishTrigger({ sectionType, itemId }) {
+  const { openAiModal } = useResumeUI();
+  return (
+    <button
+      type="button"
+      className="star-polish-inline-btn"
+      title="使用 AI 按 STAR 法则润色此段经历（BYOK 纯前端）"
+      onClick={() => openAiModal({ tab: 'star', targetSection: sectionType, targetItemId: itemId })}
+    >
+      <Sparkles size={12} aria-hidden="true" />
+      <span>STAR 润色</span>
+    </button>
+  );
+}
 
 function getCardTitle(sectionType, item) {
   const cfg = CARD_TITLE_CONFIG[sectionType];
@@ -75,9 +92,19 @@ export default function FormCard({
             const fieldId = `${sectionType}-${item.id}-${f.name}`;
 
             if (f.type === 'textarea') {
+              const canStarPolish =
+                f.name === 'description' &&
+                (sectionType === 'projects' || sectionType === 'experience');
               return (
                 <div key={f.name} className={`input-group${isFullWidth}`}>
-                  <label htmlFor={fieldId}>{f.label}</label>
+                  {canStarPolish ? (
+                    <div className="input-label-with-action">
+                      <label htmlFor={fieldId}>{f.label}</label>
+                      <StarPolishTrigger sectionType={sectionType} itemId={item.id} />
+                    </div>
+                  ) : (
+                    <label htmlFor={fieldId}>{f.label}</label>
+                  )}
                   <textarea
                     id={fieldId}
                     name={f.name}

@@ -128,6 +128,205 @@ export const AVATAR_SHAPES = [
   { id: 'rect', name: '标准证件照 (3:4)', aspect: '3:4', radiusClass: 'shape-rect' }
 ];
 
+export const DRAFT_ROLES = [
+  { id: 'backend', label: '后端', defaultTitle: '后端开发工程师', badgeTone: 'backend' },
+  { id: 'frontend', label: '前端', defaultTitle: '前端开发工程师', badgeTone: 'frontend' },
+  { id: 'mobile', label: '移动端', defaultTitle: '移动端开发工程师', badgeTone: 'mobile' },
+  { id: 'fullstack', label: '全栈', defaultTitle: '全栈开发工程师', badgeTone: 'fullstack' },
+  { id: 'general', label: '通用', defaultTitle: '资深项目经理 / 运营主管', badgeTone: 'general' }
+];
+
+export const AI_PROVIDER_PRESETS = [
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-chat',
+    keyPlaceholder: 'sk-...'
+  },
+  {
+    id: 'openai',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    defaultModel: 'gpt-4o-mini',
+    keyPlaceholder: 'sk-...'
+  },
+  {
+    id: 'openrouter',
+    name: 'OpenRouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    defaultModel: 'openai/gpt-4o-mini',
+    keyPlaceholder: 'sk-or-v1-...'
+  },
+  {
+    id: 'siliconflow',
+    name: '硅基流动 SiliconFlow',
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    defaultModel: 'Qwen/Qwen2.5-72B-Instruct',
+    keyPlaceholder: 'sk-...'
+  },
+  {
+    id: 'dashscope',
+    name: '通义千问 DashScope',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    defaultModel: 'qwen-plus',
+    keyPlaceholder: 'sk-...'
+  },
+  {
+    id: 'zhipu',
+    name: '智谱 BigModel',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    defaultModel: 'glm-4-flash',
+    keyPlaceholder: '填入智谱 API Key'
+  },
+  {
+    id: 'gemini',
+    name: 'Google Gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    defaultModel: 'gemini-2.5-flash',
+    keyPlaceholder: 'AIza...'
+  },
+  {
+    id: 'custom',
+    name: '自定义 (OpenAI 兼容)',
+    baseUrl: '',
+    defaultModel: '',
+    keyPlaceholder: '填入 API Key'
+  }
+];
+
+// 各研发岗位的结构化初始示例，供新建版本时一键套用
+export const ROLE_STARTER_PRESETS = {
+  backend: {
+    template: 'geek',
+    personal: { title: '高级后端开发工程师 (Go / Java)' },
+    summary: '拥有 5 年高并发分布式系统研发经验，精通 Go / Java 后端架构与 MySQL / Redis / Kafka 性能调优。擅长核心交易链路稳定性治理与微服务拆分，曾主导日均千万级请求网关重构，将 P99 延迟降低 45% 以上。',
+    experience: [
+      {
+        id: 'exp-be-1',
+        company: '星云科技有限公司',
+        role: '高级后端开发工程师',
+        startDate: '2023-03',
+        endDate: '至今',
+        description: '1. 负责核心订单与库存微服务架构设计与演进，基于 Go + gRPC 重构高并发下单链路，峰值 QPS 提升至 18,000+。\n2. 设计 Redis 多级缓存与 Lua 原子扣减方案，解决大促期间热点 Key 击穿与超卖问题，接口 P99 耗时从 260ms 降至 95ms。\n3. 建设 Prometheus + OpenTelemetry 全链路可观测体系，故障定位平均耗时缩短 60%，核心服务可用性稳定在 99.98%。'
+      }
+    ],
+    projects: [
+      {
+        id: 'proj-be-1',
+        name: '高并发分布式订单与库存中心',
+        role: '核心架构 / 主研发',
+        link: 'github.com/example/order-engine',
+        startDate: '2024-02',
+        endDate: '2024-10',
+        techStack: 'Go, gRPC, MySQL, Redis, Kafka, Kubernetes',
+        description: '针对大促流量激增导致下单阻塞与库存超卖痛点，主导订单链路异步化改造。引入 Kafka 削峰填谷、本地事务表 + 幂等消费保障最终一致性，并通过 MySQL 读写分离与索引覆盖优化慢查询，支撑单日 300 万+ 笔订单平稳履约。'
+      }
+    ],
+    skills: [
+      { id: 'skill-be-1', category: '后端语言与框架', tags: 'Go, Java, Spring Boot, Gin, gRPC, RESTful API' },
+      { id: 'skill-be-2', category: '数据存储与中间件', tags: 'MySQL, PostgreSQL, Redis, Kafka, Elasticsearch' },
+      { id: 'skill-be-3', category: '云原生与工程化', tags: 'Docker, Kubernetes, Prometheus, CI/CD, Linux 调优' }
+    ]
+  },
+  frontend: {
+    template: 'modern',
+    personal: { title: '高级前端开发工程师 (React / TypeScript)' },
+    summary: '拥有 5 年现代 Web 应用与前端工程化经验，深入掌握 React、TypeScript、Vite 及浏览器渲染原理。专注于复杂交互系统架构、Core Web Vitals 性能优化与组件库建设，主导过多个 B 端与 C 端核心产品的体验升级。',
+    experience: [
+      {
+        id: 'exp-fe-1',
+        company: '光年互动科技有限公司',
+        role: '高级前端开发工程师',
+        startDate: '2023-04',
+        endDate: '至今',
+        description: '1. 主导核心在线文档与可视化工作台前端架构升级，落地 React 19 + TypeScript + Vite 模块联邦方案，构建时间缩短 65%。\n2. 推进全站 Core Web Vitals 专项治理，通过路由分包、关键资源预加载与虚拟列表改造，将首屏 LCP 从 3.4s 优化至 1.3s。\n3. 沉淀企业级 Design System 与 40+ 无障碍基础组件，覆盖 6 条业务线，页面研发交付效率提升 35%。'
+      }
+    ],
+    projects: [
+      {
+        id: 'proj-fe-1',
+        name: '可视化低代码报表与画布编辑器',
+        role: '前端负责人',
+        link: 'github.com/example/canvas-studio',
+        startDate: '2024-03',
+        endDate: '2024-11',
+        techStack: 'React, TypeScript, Vite, Zustand, Canvas, Web Workers',
+        description: '面向数据分析师构建高流畅度拖拽式报表画布。采用局部状态订阅、Web Worker 异步聚合计算与离屏渲染缓存，在千级节点同屏场景下稳定保持 60fps 帧率，用户月活提升 42%。'
+      }
+    ],
+    skills: [
+      { id: 'skill-fe-1', category: '前端核心技术', tags: 'TypeScript, JavaScript (ESNext), React, Vue 3, HTML5, CSS3' },
+      { id: 'skill-fe-2', category: '工程化与性能', tags: 'Vite, Webpack, Core Web Vitals, Playwright, Vitest, Monorepo' },
+      { id: 'skill-fe-3', category: '图形与跨端', tags: 'Canvas, SVG, WebGL, Tailwind CSS, Accessibility (WCAG)' }
+    ]
+  },
+  mobile: {
+    template: 'modern',
+    personal: { title: '资深移动端开发工程师 (iOS / Android / Flutter)' },
+    summary: '拥有 5 年原生及跨平台移动端架构经验，熟练掌握 Swift / Kotlin / Flutter 研发与端侧性能调优。具备冷启动提速、包体瘦身、弱网容灾与崩溃率治理的完整实战经验，支撑百万级 DAU App 稳定迭代。',
+    experience: [
+      {
+        id: 'exp-mb-1',
+        company: '极光数科有限公司',
+        role: '资深移动端开发工程师',
+        startDate: '2023-02',
+        endDate: '至今',
+        description: '1. 负责核心客户端主框架与 Flutter 混合栈改造，打通原生与 Flutter 双向通信通道，双端需求复用率提升至 75%。\n2. 主导 App 启动与流畅度专项优化，通过异步任务编排、图片解码降采样与首帧预渲染，冷启动耗时降低 38%，卡顿率下降至 0.3% 以下。\n3. 建立灰度发布与 Crash / ANR 自动化监控闭环，线上崩溃率稳定控制在 0.04% 以内。'
+      }
+    ],
+    projects: [
+      {
+        id: 'proj-mb-1',
+        name: '百万 DAU 客户端离线优先架构升级',
+        role: '客户端技术负责人',
+        link: 'github.com/example/offline-mobile-kit',
+        startDate: '2024-01',
+        endDate: '2024-09',
+        techStack: 'Flutter, Dart, Swift, Kotlin, SQLite, Protobuf',
+        description: '解决弱网及地铁通勤场景下页面白屏与数据同步冲突问题。设计本地 SQLite 增量同步引擎与请求队列重试机制，弱网首屏可用时间缩短 55%，客户端包体积同步缩减 22%。'
+      }
+    ],
+    skills: [
+      { id: 'skill-mb-1', category: '跨平台与原生开发', tags: 'Flutter, Dart, Swift, Kotlin, React Native, Jetpack Compose' },
+      { id: 'skill-mb-2', category: '性能与稳定性', tags: '冷启动优化, 内存泄漏排查, 帧率调优, 包体瘦身, Crash/ANR 治理' },
+      { id: 'skill-mb-3', category: '架构与交付', tags: '组件化架构, SQLite, Protobuf, Fastlane, CI/CD, 灰度发布' }
+    ]
+  },
+  fullstack: {
+    template: 'geek',
+    personal: { title: '全栈开发工程师 (TypeScript / Node.js / React)' },
+    summary: '拥有 5 年端到端全栈研发与云原生交付经验，精通 TypeScript 全栈生态（React / Next.js / Node.js / PostgreSQL）。擅长从业务建模、API 设计到前端交互与自动化部署的闭环交付，能够独立推进核心产品从 0 到 1 落地。',
+    experience: [
+      {
+        id: 'exp-fs-1',
+        company: '云帆协作科技有限公司',
+        role: '高级全栈开发工程师',
+        startDate: '2023-05',
+        endDate: '至今',
+        description: '1. 独立负责 SaaS 协作平台核心模块的前后端设计与交付，采用 React + Node.js (NestJS) + PostgreSQL 架构支撑 500+ 企业客户。\n2. 设计统一 Schema 校验与前后端类型共享机制，接口联调缺陷率下降 50%，新功能迭代周期缩短 30%。\n3. 搭建 Docker + GitHub Actions 自动化测试与零停机发布流水线，实现每日多次安全上线。'
+      }
+    ],
+    projects: [
+      {
+        id: 'proj-fs-1',
+        name: '多租户 SaaS 项目协作与计费平台',
+        role: '全栈主研发',
+        link: 'github.com/example/saas-workspace',
+        startDate: '2024-04',
+        endDate: '2024-12',
+        techStack: 'TypeScript, React, Node.js, PostgreSQL, Redis, Docker',
+        description: '从 0 到 1 搭建企业级多租户工作空间，涵盖 RBAC 权限体系、WebSocket 实时协同编辑与用量计费模块。通过数据库行级隔离与 Redis 缓存热点权限树，将核心接口平均响应时间控制在 80ms 以内。'
+      }
+    ],
+    skills: [
+      { id: 'skill-fs-1', category: '前端技术栈', tags: 'TypeScript, React, Next.js, Vite, CSS 架构, 状态管理' },
+      { id: 'skill-fs-2', category: '后端与数据库', tags: 'Node.js, NestJS, Go, PostgreSQL, Redis, Prisma, GraphQL' },
+      { id: 'skill-fs-3', category: '运维与交付', tags: 'Docker, Nginx, GitHub Actions, AWS/阿里云, 监控告警' }
+    ]
+  }
+};
+
 export const DEFAULT_STATE = {
   personal: {
     name: '张三',

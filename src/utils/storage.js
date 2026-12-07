@@ -6,12 +6,16 @@ import {
   COLOR_PRESETS,
   FONTS,
   SPACINGS,
-  AVATAR_SHAPES
+  AVATAR_SHAPES,
+  DRAFT_ROLES,
+  ROLE_STARTER_PRESETS
 } from '../constants/defaultState.js';
 import { generateId } from './id.js';
 
 const STORAGE_KEY = 'resumify_state';
 const STORAGE_VERSION = 1;
+export const DRAFTS_STORAGE_KEY = 'resumify_drafts_v1';
+const DRAFTS_STORAGE_VERSION = 1;
 
 const SECTION_KEYS = Object.keys(SECTION_NAMES);
 // 导入文件必须至少命中两个已知字段，避免把任意 JSON（甚至 localStorage 的
@@ -25,6 +29,7 @@ const VALID_THEMES = COLOR_PRESETS.map(t => t.id);
 const VALID_FONTS = FONTS.map(f => f.id);
 const VALID_SPACINGS = SPACINGS.map(s => s.id);
 const VALID_AVATAR_SHAPES = AVATAR_SHAPES.map(s => s.id);
+const VALID_DRAFT_ROLES = DRAFT_ROLES.map(r => r.id);
 
 function coerceText(value) {
   if (typeof value === 'string') return value;
@@ -75,9 +80,9 @@ function sanitizeSection(loadedItems, sectionKey) {
 
 export function mergeState(baseState, loadedState) {
   if (!loadedState || typeof loadedState !== 'object') {
-    return JSON.parse(JSON.stringify(baseState));
+    return structuredClone(baseState);
   }
-  const result = JSON.parse(JSON.stringify(baseState));
+  const result = structuredClone(baseState);
 
   if (loadedState.personal && typeof loadedState.personal === 'object' && !Array.isArray(loadedState.personal)) {
     result.personal = sanitizePersonal(loadedState.personal, result.personal);
@@ -176,16 +181,237 @@ export function saveStateToLocalStorage(state) {
   }
 }
 
-export function exportStateAsJSON(state) {
+export function exportStateAsJSON(state, draftName = '') {
   const jsonStr = JSON.stringify(state, null, 2);
   const blob = new Blob([jsonStr], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   const safeName = (state?.personal?.name || 'resume').replace(/[\\/:*?"<>|]/g, '_').trim() || 'resume';
-  a.download = `${safeName}_data.json`;
+  const safeDraft = draftName ? `_${draftName.replace(/[\\/:*?"<>|]/g, '_').trim()}` : '';
+  a.download = `${safeName}${safeDraft}_data.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+// ==========================================
+// MULTI-DRAFT VERSION MANAGEMENT STORAGE
+// ==========================================
+
+export function normalizeDraftRole(role) {
+  return VALID_DRAFT_ROLES.includes(role) ? role : 'general';
+}
+
+export function getDraftRoleMeta(role) {
+  const normalized = normalizeDraftRole(role);
+  return DRAFT_ROLES.find(r => r.id === normalized) || DRAFT_ROLES[DRAFT_ROLES.length - 1];
+}
+
+function rekeyItems(items, prefix) {
+  return (items || []).map(item => ({
+    ...item,
+    id: generateId(prefix)
+  }));
+}
+
+// 基于岗位生成初始简历数据，保留用户当前个人联系信息与头像，免去重复填写
+export function buildRoleStarterState(role, basePersonal = null, baseEducation = null) {
+  const normalizedRole = normalizeDraftRole(role);
+  const roleMeta = getDraftRoleMeta(normalizedRole);
+  const preset = ROLE_STARTER_PRESETS[normalizedRole];
+  const base = structuredClone(DEFAULT_STATE);
+
+  if (basePersonal && typeof basePersonal === 'object') {
+    base.personal = sanitizePersonal(basePersonal, base.personal);
+  }
+  if (Array.isArray(baseEducation) && baseEducation.length > 0) {
+    base.education = rekeyItems(baseEducation, 'edu');
+  }
+
+  if (!preset) {
+    base.personal.title = basePersonal?.title || roleMeta.defaultTitle;
+    return base;
+  }
+
+  return mergeState(DEFAULT_STATE, {
+    ...base,
+    template: preset.template || base.template,
+    personal: {
+      ...base.personal,
+      title: preset.personal?.title || roleMeta.defaultTitle
+    },
+    summary: preset.summary ?? base.summary,
+    experience: rekeyItems(preset.experience, 'exp'),
+    projects: rekeyItems(preset.projects, 'proj'),
+    skills: rekeyItems(preset.skills, 'skill')
+  });
+}
+
+export function buildBlankStarterState(role, basePersonal = null) {
+  const normalizedRole = normalizeDraftRole(role);
+  const roleMeta = getDraftRoleMeta(normalizedRole);
+  const base = structuredClone(DEFAULT_STATE);
+
+  if (basePersonal && typeof basePersonal === 'object') {
+    base.personal = sanitizePersonal(basePersonal, base.personal);
+  }
+  base.personal.title = roleMeta.defaultTitle;
+  base.summary = '';
+  base.experience = [];
+  base.projects = [];
+  base.education = [];
+  base.skills = [];
+  return base;
+}
+
+export function createDraftRecord({ name, role = 'general', data } = {}) {
+  const now = Date.now();
+  const normalizedRole = normalizeDraftRole(role);
+  const roleMeta = getDraftRoleMeta(normalizedRole);
+  const safeName = typeof name === 'string' && name.trim()
+    ? name.trim().slice(0, 60)
+    : `${roleMeta.label}简历`;
+
+  return {
+    id: generateId('draft'),
+    name: safeName,
+    role: normalizedRole,
+    createdAt: now,
+    updatedAt: now,
+    data: mergeState(DEFAULT_STATE, data)
+  };
+}
+
+export function buildUniqueCopyName(baseName, existingNames = []) {
+  const cleanBase = (typeof baseName === 'string' && baseName.trim() ? baseName.trim() : '简历')
+    .replace(/\s*\(副本(?:\s+\d+)?\)$/, '');
+  const existingSet = new Set(existingNames.map(n => String(n || '').trim()));
+
+  let candidate = `${cleanBase} (副本)`;
+  if (!existingSet.has(candidate)) return candidate;
+
+  let index = 2;
+  while (existingSet.has(`${cleanBase} (副本 ${index})`)) {
+    index += 1;
+  }
+  return `${cleanBase} (副本 ${index})`;
+}
+
+export function duplicateDraftRecord(draft, existingNames = []) {
+  const now = Date.now();
+  const clonedData = mergeState(DEFAULT_STATE, draft?.data || DEFAULT_STATE);
+  return {
+    id: generateId('draft'),
+    name: buildUniqueCopyName(draft?.name || '简历', existingNames),
+    role: normalizeDraftRole(draft?.role),
+    createdAt: now,
+    updatedAt: now,
+    data: clonedData
+  };
+}
+
+function sanitizeDraftRecord(raw, seenIds) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rawId = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : '';
+  const id = rawId && !seenIds.has(rawId) ? rawId : generateId('draft');
+  seenIds.add(id);
+
+  const role = normalizeDraftRole(raw.role);
+  const roleMeta = getDraftRoleMeta(role);
+  const name = typeof raw.name === 'string' && raw.name.trim()
+    ? raw.name.trim().slice(0, 60)
+    : `${roleMeta.label}简历`;
+
+  const now = Date.now();
+  const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : now;
+  const updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : createdAt;
+
+  return {
+    id,
+    name,
+    role,
+    createdAt,
+    updatedAt,
+    data: mergeState(DEFAULT_STATE, raw.data)
+  };
+}
+
+function createInitialStoreFromSingleState(singleState) {
+  const now = Date.now();
+  const initialDraft = {
+    id: 'draft-default',
+    name: '默认简历',
+    role: 'general',
+    createdAt: now,
+    updatedAt: now,
+    data: mergeState(DEFAULT_STATE, singleState)
+  };
+  return {
+    version: DRAFTS_STORAGE_VERSION,
+    activeDraftId: initialDraft.id,
+    drafts: [initialDraft]
+  };
+}
+
+export function loadDraftsStore() {
+  if (typeof window === 'undefined') {
+    return createInitialStoreFromSingleState(DEFAULT_STATE);
+  }
+  try {
+    const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.drafts) && parsed.drafts.length > 0) {
+        const seenIds = new Set();
+        const drafts = parsed.drafts
+          .map(item => sanitizeDraftRecord(item, seenIds))
+          .filter(Boolean);
+        if (drafts.length > 0) {
+          const activeExists = drafts.some(d => d.id === parsed.activeDraftId);
+          return {
+            version: DRAFTS_STORAGE_VERSION,
+            activeDraftId: activeExists ? parsed.activeDraftId : drafts[0].id,
+            drafts
+          };
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Failed to load drafts store from localStorage:', err);
+  }
+
+  // 首次升级或无多草稿记录时，无损迁移旧单份简历 resumify_state
+  const legacyState = loadStateFromLocalStorage();
+  return createInitialStoreFromSingleState(legacyState);
+}
+
+export function saveDraftsStore(store) {
+  if (typeof window === 'undefined' || !store || !Array.isArray(store.drafts) || store.drafts.length === 0) {
+    return false;
+  }
+  try {
+    const payload = {
+      version: DRAFTS_STORAGE_VERSION,
+      activeDraftId: store.activeDraftId,
+      drafts: store.drafts
+    };
+    localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(payload));
+  } catch (err) {
+    console.error('Failed to save drafts store to localStorage:', err);
+    return false;
+  }
+
+  // 尽力同步当前活跃草稿到单份存储键，兼容外部依赖或旧版读取（不因镜像配额而判主存储失败）
+  try {
+    const active = store.drafts.find(d => d.id === store.activeDraftId) || store.drafts[0];
+    if (active?.data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, data: active.data }));
+    }
+  } catch {
+    // 忽略镜像键写入失败
+  }
+
+  return true;
 }

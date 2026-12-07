@@ -9,6 +9,9 @@ import PreviewToolbar from './components/preview/PreviewToolbar.jsx';
 import ResumeContainer from './components/preview/ResumeContainer.jsx';
 import ToastContainer from './components/common/Toast.jsx';
 import AvatarCropModal from './components/common/AvatarCropModal.jsx';
+import ToyQrModal from './components/common/ToyQrModal.jsx';
+import DraftManagerModal from './components/common/DraftManagerModal.jsx';
+import AiAssistantModal from './components/common/AiAssistantModal.jsx';
 
 export default function App() {
   const { activeTab, setFitScreen } = useResumeUI();
@@ -62,6 +65,9 @@ export default function App() {
       {/* Overlays */}
       <ToastContainer />
       <AvatarCropModal />
+      <ToyQrModal />
+      <DraftManagerModal />
+      <AiAssistantModal />
     </main>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ResumeProvider } from '../src/context/ResumeContext.jsx';
 import App from '../src/App.jsx';
 
@@ -109,5 +109,41 @@ describe('React Application & UI Workflows', () => {
     fireEvent.click(screen.getByTitle('清空当前内容，恢复默认示例数据'));
 
     expect(confirmCalls).toHaveLength(1);
+  });
+
+  it('should ignore Enter during IME composition on the zoom input', () => {
+    renderApp();
+
+    const zoomInput = screen.getByLabelText('缩放比例');
+    fireEvent.change(zoomInput, { target: { value: '80' } });
+
+    // 组合输入中（isComposing / Safari keyCode 229）按 Enter 不应提前提交
+    fireEvent.keyDown(zoomInput, { key: 'Enter', isComposing: true });
+    expect(zoomInput.value).toBe('80');
+
+    fireEvent.keyDown(zoomInput, { key: 'Enter', keyCode: 229 });
+    expect(zoomInput.value).toBe('80');
+
+    // 正常按 Enter 才提交并格式化为百分比
+    fireEvent.keyDown(zoomInput, { key: 'Enter', isComposing: false, keyCode: 13 });
+    expect(zoomInput.value).toBe('80%');
+  });
+
+  it('should open AvatarCropModal as a native modal dialog and close cleanly', () => {
+    renderApp();
+
+    const reCropBtn = screen.getByText('重新裁切');
+    fireEvent.click(reCropBtn);
+
+    const dialog = document.querySelector('dialog.crop-dialog');
+    expect(dialog).not.toBeNull();
+    expect(dialog.getAttribute('closedby')).toBe('any');
+    expect(dialog.open).toBe(true);
+    expect(screen.getByText('裁切与适配头像')).toBeDefined();
+
+    act(() => {
+      dialog.close();
+    });
+    expect(dialog.open).toBe(false);
   });
 });

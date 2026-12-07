@@ -45,8 +45,8 @@
   --ui-radius-xl: 16px;                      /* rounded.xl */
 
   --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: 'Cormorant Garamond', 'Noto Serif SC', Garamond, 'Times New Roman', serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', "Segoe UI", Roboto, sans-serif;
+  --font-display: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', 'STSong', Garamond, Georgia, 'Times New Roman', serif;
 }
 
 /* Base Styles */
@@ -244,23 +244,44 @@ body {
   gap: 16px;
 }
 
-/* Custom Scrollbar for editor */
-.tab-content::-webkit-scrollbar,
-.editor-panel::-webkit-scrollbar {
-  width: 6px;
+/* Custom Scrollbar for editor (standard properties + WCAG 1.4.11 >= 3:1 thumb contrast) */
+.tab-content,
+.editor-panel {
+  --scrollbar-thumb: #86837c;
+  --scrollbar-thumb-hover: #66645e;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
-.tab-content::-webkit-scrollbar-track,
-.editor-panel::-webkit-scrollbar-track {
-  background: transparent;
-}
-.tab-content::-webkit-scrollbar-thumb,
-.editor-panel::-webkit-scrollbar-thumb {
-  background: rgba(20, 20, 19, 0.12);
-  border-radius: 3px;
-}
-.tab-content::-webkit-scrollbar-thumb:hover,
-.editor-panel::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 20, 19, 0.22);
+
+@supports not (scrollbar-color: auto) {
+  .tab-content,
+  .editor-panel {
+    /* 支持 scrollbar-width 但尚未支持 scrollbar-color 时重置为 auto，避免禁用 ::-webkit-scrollbar */
+    scrollbar-width: auto;
+  }
+
+  .tab-content::-webkit-scrollbar,
+  .editor-panel::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .tab-content::-webkit-scrollbar-track,
+  .editor-panel::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .tab-content::-webkit-scrollbar-thumb,
+  .editor-panel::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+
+  .tab-content::-webkit-scrollbar-thumb:hover,
+  .editor-panel::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
 }
 
 /* Collapsible Card Design */
@@ -727,35 +748,36 @@ select {
 }
 
 /* Avatar Crop Modal */
-.crop-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.crop-modal-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(20, 20, 19, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-.crop-modal-content {
-  position: relative;
+dialog.crop-dialog {
+  margin: auto;
+  max-width: min(92vw, 380px);
+  max-height: calc(100dvh - 32px - var(--toy-safe-top, 0px) - var(--toy-safe-bottom, 0px));
+  overflow-y: auto;
   background: var(--ui-bg);
+  color: var(--ui-text);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-xl);
   padding: 28px;
-  width: 360px;
+  box-shadow: var(--ui-shadow-lg);
+}
+
+dialog.crop-dialog[open] {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
-  box-shadow: var(--ui-shadow-lg);
+}
+
+dialog.crop-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.crop-dialog::backdrop {
+  background: rgba(20, 20, 19, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .crop-title {
@@ -765,6 +787,7 @@ select {
   font-weight: 500;
   color: var(--ui-text);
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .crop-shape-selector {
@@ -911,8 +934,15 @@ select {
   width: 100%;
 }
 
-.crop-actions .btn {
+.crop-cancel-form {
   flex: 1;
+  display: flex;
+}
+
+.crop-actions .btn,
+.crop-cancel-form .btn {
+  flex: 1;
+  width: 100%;
 }
 
 /* Universal Avatar Shape Rules for Resume Templates */

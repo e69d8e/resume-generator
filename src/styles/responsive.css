@@ -25,10 +25,6 @@
     font-size: 13px !important;
   }
 
-  .header-actions #btn-vector-print {
-    display: none !important;
-  }
-
   .preview-toolbar {
     padding: 0 16px !important;
   }
@@ -212,9 +208,6 @@
       width: 36px !important;
       flex: none !important;
     }
-    .header-actions #btn-vector-print {
-      display: none !important;
-    }
     .header-actions #btn-print {
       flex: 1 !important;
     }
@@ -257,10 +250,13 @@
   }
 
   /* Avatar Crop Modal responsiveness */
-  .crop-modal-content {
+  dialog.crop-dialog {
     max-width: 90% !important;
     width: 340px !important;
     padding: 20px !important;
+  }
+
+  dialog.crop-dialog[open] {
     gap: 16px !important;
   }
   
@@ -364,10 +360,6 @@
   }
 
   #btn-print-preview span {
-    display: none !important;
-  }
-
-  .header-actions #btn-vector-print {
     display: none !important;
   }
 }

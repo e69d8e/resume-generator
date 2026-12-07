@@ -1,0 +1,273 @@
+/* ==========================================
+   BILIBILI TOY SAFE-AREA, CAPSULE & QR DIALOG
+   ========================================== */
+
+:root {
+  /* 非 B站 App 环境下回退到浏览器 env()，在 App 内由 toySdk.js 覆盖为 SDK safeArea CSS px */
+  --toy-safe-top: env(safe-area-inset-top, 0px);
+  --toy-safe-right: env(safe-area-inset-right, 0px);
+  --toy-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --toy-safe-left: env(safe-area-inset-left, 0px);
+  --toy-capsule-top: 0px;
+  --toy-capsule-right: 0px;
+}
+
+html[data-toy-app="true"] {
+  /* B站 App 容器右上角胶囊按钮不计入 safeArea，单独留出避让区域 */
+  --toy-capsule-top: 44px;
+  --toy-capsule-right: 96px;
+}
+
+/* 移动端编辑态下点击导出时临时渲染预览面板于视口外，避免 html2canvas 捕获 display:none 空白页 */
+.app-container.exporting-capture .preview-panel {
+  display: flex !important;
+  position: fixed !important;
+  left: -99999px !important;
+  top: 0 !important;
+  width: 900px !important;
+  height: auto !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+/* 移动端底部导航安全区 + 焦点不被固定底栏遮挡（WCAG 2.4.11） */
+@media (max-width: 768px) {
+  .mobile-nav {
+    height: calc(60px + var(--toy-safe-bottom));
+    padding-bottom: var(--toy-safe-bottom);
+    padding-left: var(--toy-safe-left);
+    padding-right: var(--toy-safe-right);
+  }
+
+  .app-container.active-preview .preview-panel,
+  .app-container:not(.active-preview) .editor-panel,
+  .editor-panel,
+  .preview-panel {
+    height: calc(100vh - 60px - var(--toy-safe-bottom)) !important;
+    height: calc(100dvh - 60px - var(--toy-safe-bottom)) !important;
+  }
+
+  .tab-content,
+  .preview-container {
+    scroll-padding-bottom: calc(68px + var(--toy-safe-bottom));
+  }
+
+  .editor-header {
+    padding-top: calc(12px + var(--toy-safe-top)) !important;
+    padding-left: calc(16px + var(--toy-safe-left)) !important;
+    padding-right: calc(16px + var(--toy-safe-right)) !important;
+  }
+
+  .preview-toolbar {
+    padding-top: var(--toy-safe-top) !important;
+    padding-left: calc(16px + var(--toy-safe-left)) !important;
+    padding-right: calc(16px + var(--toy-safe-right)) !important;
+    height: auto !important;
+    min-height: calc(50px + var(--toy-safe-top)) !important;
+    padding-bottom: 8px !important;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
+
+/* B站 App 内全屏容器避让（覆盖横屏/平板与竖屏手机） */
+html[data-toy-app="true"] .editor-header {
+  padding-top: calc(12px + var(--toy-safe-top)) !important;
+  padding-left: calc(16px + var(--toy-safe-left)) !important;
+  padding-right: calc(16px + var(--toy-safe-right)) !important;
+}
+
+/* Logo 行位于首行左侧，为右上角胶囊留白；操作按钮位于第二行彻底避开胶囊 */
+html[data-toy-app="true"] .editor-header .logo {
+  min-height: 40px;
+  padding-right: calc(var(--toy-capsule-right) + var(--toy-safe-right));
+}
+
+/* 预览工具栏整体下移至状态栏 + 胶囊下方，避免右侧缩放与分享按钮被遮挡 */
+html[data-toy-app="true"] .preview-toolbar {
+  height: auto !important;
+  min-height: calc(50px + var(--toy-safe-top) + var(--toy-capsule-top)) !important;
+  padding-top: calc(8px + var(--toy-safe-top) + var(--toy-capsule-top)) !important;
+  padding-bottom: 10px !important;
+  padding-left: calc(16px + var(--toy-safe-left)) !important;
+  padding-right: calc(16px + var(--toy-safe-right)) !important;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+html[data-toy-app="true"] .app-container {
+  padding-left: var(--toy-safe-left);
+  padding-right: var(--toy-safe-right);
+}
+
+/* ==========================================
+   TOY CROSS-DEVICE QR NATIVE <dialog>
+   ========================================== */
+
+dialog.toy-qr-dialog {
+  margin: auto;
+  width: min(92vw, 380px);
+  max-height: calc(100dvh - 32px - var(--toy-safe-top) - var(--toy-safe-bottom));
+  overflow-y: auto;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  padding: 24px;
+  box-shadow: var(--ui-shadow-lg);
+}
+
+/* 切勿对未打开的 <dialog> 无条件设 display，仅作用于 [open] 态 */
+dialog.toy-qr-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+dialog.toy-qr-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.toy-qr-dialog::backdrop {
+  background: rgba(20, 20, 19, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.toy-qr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toy-qr-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
+  text-wrap: balance;
+}
+
+.toy-qr-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-sidebar-bg);
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  transition: var(--transition);
+  flex: none;
+}
+
+.toy-qr-close-btn:hover {
+  color: var(--ui-text);
+  background: var(--ui-card-bg);
+}
+
+.toy-qr-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ui-text-body);
+  text-wrap: pretty;
+}
+
+.toy-qr-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  background: #ffffff;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  padding: 16px;
+}
+
+.toy-qr-image {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--ui-radius-sm);
+}
+
+.toy-qr-placeholder {
+  font-size: 13px;
+  color: var(--ui-text-muted);
+}
+
+.toy-qr-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ui-danger);
+  text-align: center;
+}
+
+.toy-qr-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ui-sidebar-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  padding: 8px 10px;
+}
+
+.toy-qr-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--ui-text-body);
+  overflow-wrap: anywhere;
+}
+
+.toy-qr-copy-btn {
+  flex: none !important;
+  height: 32px !important;
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+}
+
+.toy-qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toy-qr-actions > .btn,
+.toy-qr-dismiss-form {
+  flex: 1 1 auto;
+  display: flex;
+}
+
+.toy-qr-dismiss-form .btn {
+  width: 100%;
+}
+
+@media (pointer: coarse) {
+  .toy-qr-close-btn,
+  .toy-qr-copy-btn,
+  dialog.toy-qr-dialog .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media print {
+  dialog.toy-qr-dialog,
+  dialog.crop-dialog {
+    display: none !important;
+  }
+}

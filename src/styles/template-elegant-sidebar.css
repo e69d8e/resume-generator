@@ -104,7 +104,7 @@
   color: var(--primary);
   letter-spacing: 1.5px;
   margin-bottom: 3px;
-  font-family: 'Noto Serif SC', serif;
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
 }
 
 .template-elegant .resume-title {
@@ -166,7 +166,7 @@
   letter-spacing: 1.5px;
   padding-bottom: 6px;
   text-transform: uppercase;
-  font-family: 'Noto Serif SC', serif;
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
 }
 
 .template-elegant .resume-section-title::after {
@@ -209,7 +209,7 @@
 }
 
 .template-elegant .resume-item-header {
-  font-family: 'Noto Serif SC', serif;
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
   font-weight: 700;
   color: var(--text-dark);
 }

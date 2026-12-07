@@ -9,6 +9,10 @@ export default function SummaryForm() {
   const textareaRef = useRef(null);
 
   const adjustHeight = () => {
+    // 浏览器原生支持 field-sizing: content 时无需 JS 强制回流测算 scrollHeight
+    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content')) {
+      return;
+    }
     const el = textareaRef.current;
     if (el) {
       el.style.height = 'auto';

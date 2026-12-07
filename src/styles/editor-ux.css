@@ -218,9 +218,14 @@
    TEXT EDITING UX IMPROVEMENTS
    ========================================== */
 textarea {
-  resize: none;
-  overflow-y: hidden;
+  field-sizing: content;
+  width: 100%;
+  height: auto;
   min-height: 80px;
+  min-block-size: 4lh;
+  max-block-size: 16lh;
+  resize: none;
+  overflow-y: auto;
   line-height: 1.5;
 }
 
@@ -252,4 +257,107 @@ textarea {
   color: var(--text-main);
   opacity: 0.5;
   font-style: italic;
+}
+
+/* Page Count Badge */
+.page-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background-color: rgba(204, 120, 92, 0.12);
+  color: #df9a7e;
+  border-radius: var(--ui-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 12px;
+}
+
+.page-count-badge i {
+  color: #df9a7e;
+}
+
+/* Multi-page warning indicator */
+.page-count-badge.multi-page {
+  background-color: rgba(232, 165, 90, 0.15);
+  color: var(--ui-accent-amber);
+}
+
+.page-count-badge.multi-page i {
+  color: var(--ui-accent-amber);
+}
+
+/* Spinner Animation for loading states */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+  display: inline-block;
+}
+
+/* Toast Notification System */
+#toast-container {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* DESIGN.md cookie-consent-card：小尺寸深色面板是规范认可的场景之一 */
+  background-color: var(--ui-surface-dark);
+  color: var(--ui-on-dark);
+  padding: 12px 20px;
+  border-radius: var(--ui-radius);
+  box-shadow: 0 10px 25px rgba(20, 20, 19, 0.25);
+  border: 1px solid var(--ui-surface-dark-elevated);
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: auto;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-success {
+  border-left: 4px solid var(--ui-success);
+}
+.toast-success i {
+  color: var(--ui-success);
+}
+
+.toast-error {
+  border-left: 4px solid var(--ui-danger);
+}
+.toast-error i {
+  /* 深色面板上原 #c64545 对比度不足，取其亮化色调 */
+  color: #e08585;
+}
+
+.toast-info {
+  border-left: 4px solid var(--ui-accent-amber);
+}
+.toast-info i {
+  color: var(--ui-accent-amber);
+}
+
+.toast .toast-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }

@@ -1,12 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, DownloadCloud, Minus, Plus, Maximize2, Loader } from 'lucide-react';
+import { FileText, DownloadCloud, ImageDown, Share2, QrCode, Minus, Plus, Maximize2, Loader, FileImage } from 'lucide-react';
 import { useResumeUI } from '../../context/ResumeContext.jsx';
 import { useExportPDF } from '../../hooks/useExportPDF.js';
 import { ZOOM_MIN, ZOOM_MAX, ZOOM_STEP } from '../../constants/defaultState.js';
 
 export default function PreviewToolbar({ pageCount = 1 }) {
-  const { isSyncing, saveFailed, zoom, setZoom, fitScreen, setFitScreen } = useResumeUI();
-  const { isExporting, handleExportPDF } = useExportPDF();
+  const {
+    isSyncing,
+    saveFailed,
+    zoom,
+    setZoom,
+    fitScreen,
+    setFitScreen,
+    toyCapabilities,
+    openQrModal
+  } = useResumeUI();
+  const {
+    isExporting,
+    isAppAlbumPrimary,
+    canSharePicture,
+    handleExportVectorPDF,
+    handleExportImagePDF,
+    handleSaveToAlbum,
+    handleShareResumeImage
+  } = useExportPDF();
   const [zoomInputValue, setZoomInputValue] = useState(`${Math.round(zoom * 100)}%`);
 
   useEffect(() => {
@@ -43,6 +60,11 @@ export default function PreviewToolbar({ pageCount = 1 }) {
 
   const handleZoomInputKeyDown = (e) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
+      // 输入法组合态（含 Safari keyCode === 229 事件乱序兜底）不提前触发提交
+      if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229 || e.nativeEvent?.keyCode === 229) {
+        return;
+      }
       applyZoomInput();
       e.target.blur();
     }
@@ -66,27 +88,70 @@ export default function PreviewToolbar({ pageCount = 1 }) {
         </span>
 
         <button
+          type="button"
           id="btn-print-preview"
           className="btn btn-primary btn-print-preview"
-          title="导出图片版 PDF，排版稳定；如需可选中文字请使用浏览器打印"
-          onClick={handleExportPDF}
+          title={isAppAlbumPrimary ? '将简历图片保存到系统相册' : '原生矢量 PDF 导出（文字可选中、ATS 友好）'}
+          onClick={isAppAlbumPrimary ? handleSaveToAlbum : () => handleExportVectorPDF()}
           disabled={isExporting}
         >
           {isExporting ? (
             <>
-              <Loader className="animate-spin" size={14} style={{ marginRight: 6 }} />
-              <span>正在导出...</span>
+              <Loader className="animate-spin" size={14} style={{ marginRight: 6 }} aria-hidden="true" />
+              <span>{isAppAlbumPrimary ? '正在保存...' : '正在导出...'}</span>
+            </>
+          ) : isAppAlbumPrimary ? (
+            <>
+              <ImageDown size={14} aria-hidden="true" />
+              <span>保存图片</span>
             </>
           ) : (
             <>
-              <DownloadCloud size={14} />
+              <DownloadCloud size={14} aria-hidden="true" />
               <span>导出 PDF</span>
             </>
           )}
         </button>
+
+        {!isAppAlbumPrimary && (
+          <button
+            type="button"
+            id="btn-image-pdf-preview"
+            className="toolbar-btn btn-image-pdf-preview"
+            title="图片版 PDF（兼容兜底，直接下载）"
+            aria-label="导出图片版 PDF（兼容兜底）"
+            onClick={() => handleExportImagePDF()}
+            disabled={isExporting}
+          >
+            <FileImage size={15} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <div className="toolbar-right">
+        {canSharePicture && (
+          <button
+            id="btn-share-resume-img"
+            className="toolbar-btn"
+            title="分享简历图片"
+            aria-label="分享简历图片"
+            onClick={handleShareResumeImage}
+            disabled={isExporting}
+          >
+            <Share2 size={16} aria-hidden="true" />
+          </button>
+        )}
+        {toyCapabilities.canGetQrCode && (
+          <button
+            id="btn-preview-toy-qr"
+            className="toolbar-btn"
+            title="跨端扫码打开"
+            aria-label="跨端扫码打开"
+            onClick={openQrModal}
+          >
+            <QrCode size={16} aria-hidden="true" />
+          </button>
+        )}
         <button
           id="btn-zoom-out"
           className="toolbar-btn"
